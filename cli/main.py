@@ -960,12 +960,24 @@ def format_tool_args(args, max_length=80) -> str:
         return result[:max_length - 3] + "..."
     return result
 
-def run_analysis(checkpoint: bool = False):
+def run_analysis(checkpoint: bool = False, market_config: dict | None = None):
     # First get all user selections
     selections = get_user_selections()
 
     # Create config with selected research depth
     config = DEFAULT_CONFIG.copy()
+
+    # Apply market config if provided (from CLI flags)
+    if market_config:
+        # Resolve market for the specific ticker
+        from tradingagents.markets import resolve_market_config
+        resolved_market_config = resolve_market_config(
+            cli_flag=market_config.get("market"),
+            ticker=selections["ticker"],
+            base_config=market_config,
+        )
+        config.update(resolved_market_config)
+
     config["max_debate_rounds"] = selections["research_depth"]
     config["max_risk_discuss_rounds"] = selections["research_depth"]
     config["quick_think_llm"] = selections["shallow_thinker"]
@@ -1246,12 +1258,40 @@ def analyze(
         "--clear-checkpoints",
         help="Delete all saved checkpoints before running (force fresh start).",
     ),
+    market: str = typer.Option(
+        "auto",
+        "--market",
+        help="Market to analyze: 'us', 'india', or 'auto' (detect from ticker suffix).",
+    ),
+    live_trading: bool = typer.Option(
+        False,
+        "--live-trading",
+        help="Enable live trading (DANGEROUS: executes real orders). Requires TRADINGAGENTS_ALLOW_LIVE_TRADING=True and TRADINGAGENTS_CONFIRM_LIVE=YES.",
+    ),
+    paper_trading: bool = typer.Option(
+        True,
+        "--paper-trading/--no-paper-trading",
+        help="Use paper trading (default: True). Set --no-paper-trading with --live-trading for real execution.",
+    ),
 ):
     if clear_checkpoints:
         from tradingagents.graph.checkpointer import clear_all_checkpoints
         n = clear_all_checkpoints(DEFAULT_CONFIG["data_cache_dir"])
         console.print(f"[yellow]Cleared {n} checkpoint(s).[/yellow]")
-    run_analysis(checkpoint=checkpoint)
+
+    # Resolve market configuration
+    from tradingagents.markets import resolve_market_config
+    resolved_config = resolve_market_config(
+        cli_flag=market,
+        ticker=None,  # Will be set during run_analysis
+        base_config=DEFAULT_CONFIG.copy(),
+    )
+
+    # Set trading execution flags
+    resolved_config["execute_orders"] = live_trading
+    resolved_config["allow_live_trading"] = live_trading and not paper_trading
+
+    run_analysis(checkpoint=checkpoint, market_config=resolved_config)
 
 
 if __name__ == "__main__":
