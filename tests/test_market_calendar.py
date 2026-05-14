@@ -1,7 +1,7 @@
 """Tests for NSE market calendar and IST timezone utilities."""
 
 import pytest
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timezone
 
 from tradingagents.dataflows.market_calendar import (
     NSE_OPEN,
@@ -133,7 +133,7 @@ class TestTimezoneConversion:
     def test_to_ist_converts_aware_datetime(self):
         """Test converting aware datetime to IST."""
         # UTC datetime
-        dt = datetime(2025, 1, 27, 10, 0, tzinfo=IST.tzinfo.utcoffset(datetime.now()))
+        dt = datetime(2025, 1, 27, 10, 0, tzinfo=timezone.utc)
         ist_dt = to_ist(dt)
 
         assert ist_dt.tzinfo is not None

@@ -1,5 +1,6 @@
 # TradingAgents/graph/setup.py
 
+import logging
 from typing import Any, Dict
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -248,7 +249,5 @@ class GraphSetup:
                 "Portfolio Manager": "Portfolio Manager",
             },
         )
-
-        workflow.add_edge("Portfolio Manager", END)
 
         return workflow

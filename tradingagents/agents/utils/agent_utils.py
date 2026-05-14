@@ -71,7 +71,14 @@ def build_instrument_context(ticker: str, config: dict | None = None) -> dict:
     if config is None:
         config = get_config()
 
-    market = detect_market_from_ticker(ticker)
+    # Use config["market"] only when explicitly set (non-None); None means
+    # auto-detect from ticker suffix. This lets --market us override
+    # auto-detection while keeping the default behaviour intuitive.
+    explicit_market = config.get("market")
+    if explicit_market and explicit_market in config.get("market_profiles", {}):
+        market = explicit_market
+    else:
+        market = detect_market_from_ticker(ticker)
     market_profile = config.get("market_profiles", {}).get(market, {})
 
     # Build trading hours string based on market

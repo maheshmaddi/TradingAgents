@@ -13,12 +13,14 @@ class TestPaperBroker:
 
     @pytest.fixture
     def paper_broker(self, tmp_path):
-        """Create a PaperBroker instance with temporary ledger."""
+        """Create an authenticated PaperBroker instance with temporary ledger."""
         config = {
             "initial_cash": 100000.0,
             "project_dir": str(tmp_path),
         }
-        return PaperBroker(config)
+        broker = PaperBroker(config)
+        broker.authenticate()
+        return broker
 
     def test_paper_broker_authenticates(self, paper_broker):
         """Test paper broker requires no authentication."""
@@ -149,9 +151,11 @@ class TestLiveTradingGuard:
 
     @pytest.fixture
     def paper_broker(self, tmp_path):
-        """Create a PaperBroker for safety testing."""
+        """Create an authenticated PaperBroker for safety testing."""
         config = {"initial_cash": 100000.0, "project_dir": str(tmp_path)}
-        return PaperBroker(config)
+        broker = PaperBroker(config)
+        broker.authenticate()
+        return broker
 
     def test_paper_broker_bypasses_safety_checks(self, paper_broker):
         """Test that paper broker bypasses safety checks."""

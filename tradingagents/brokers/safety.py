@@ -102,22 +102,33 @@ class LiveTradingGuard:
 
     # Private safety check methods
     def _verify_live_trading_allowed(self):
-        """Verify that live trading is allowed in the environment.
+        """Verify that live trading is allowed via BOTH config dict AND env var.
+
+        Both gates must be open — the config dict (allow_live_trading=True) acts
+        as the programmatic opt-in, and the env var acts as the shell-level
+        confirmation so accidental config changes can't silently enable live trades.
 
         Raises:
-            ValueError: If TRADINGAGENTS_ALLOW_LIVE_TRADING is not True
+            ValueError: If either config["allow_live_trading"] is not True
+                        or TRADINGAGENTS_ALLOW_LIVE_TRADING env var is not set.
         """
-        allow_live = os.environ.get(self.ENV_ALLOW_LIVE, "").lower() in ("true", "1", "yes")
+        config_flag = self.config.get("allow_live_trading", False)
+        env_flag = os.environ.get(self.ENV_ALLOW_LIVE, "").lower() in ("true", "1", "yes")
 
-        if not allow_live:
+        if not config_flag:
             raise ValueError(
-                f"Live trading requires {self.ENV_ALLOW_LIVE}=True. "
-                "For safety, live trading is disabled by default. "
-                "Enable it explicitly by setting the environment variable."
+                "Live trading requires config['allow_live_trading']=True. "
+                "For safety, live trading is disabled by default."
+            )
+
+        if not env_flag:
+            raise ValueError(
+                f"Live trading requires {self.ENV_ALLOW_LIVE}=True in the environment. "
+                "Set the environment variable explicitly to confirm live trading."
             )
 
         logger.warning(
-            f"[LIVE TRADING] Live trading is ENABLED ({self.ENV_ALLOW_LIVE}=True). "
+            "[LIVE TRADING] Live trading is ENABLED (config + env var confirmed). "
             "Real orders will be placed!"
         )
 

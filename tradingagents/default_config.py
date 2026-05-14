@@ -55,7 +55,9 @@ DEFAULT_CONFIG = _apply_env_overrides({
     # Pending entries are never pruned. None disables rotation entirely.
     "memory_log_max_entries": None,
     # Market configuration
-    "market": "US",
+    # None = auto-detect from ticker suffix (.NS/.BO → IN, others → US)
+    # Set to "US" or "IN" to force a specific market (e.g. via --market flag)
+    "market": None,
     "currency": "USD",
     "currency_symbol": "$",
     "timezone": "America/New_York",

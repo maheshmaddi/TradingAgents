@@ -15,7 +15,7 @@ class TestTraderProposalCurrencyField:
     def test_default_currency_is_usd(self):
         """Test that default currency is USD."""
         proposal = TraderProposal(
-            action="BUY",
+            action="Buy",
             reasoning="Test",
         )
 
@@ -24,7 +24,7 @@ class TestTraderProposalCurrencyField:
     def test_currency_field_is_settable(self):
         """Test that currency field can be set."""
         proposal = TraderProposal(
-            action="BUY",
+            action="Buy",
             reasoning="Test",
             currency="INR",
         )
@@ -34,7 +34,7 @@ class TestTraderProposalCurrencyField:
     def test_currency_field_serializes(self):
         """Test that currency field appears in serialized output."""
         proposal = TraderProposal(
-            action="BUY",
+            action="Buy",
             reasoning="Test",
             currency="INR",
             entry_price=100.0,
@@ -51,7 +51,7 @@ class TestTraderProposalCurrencyField:
         from tradingagents.agents.schemas import render_trader_proposal
 
         proposal = TraderProposal(
-            action="BUY",
+            action="Buy",
             reasoning="Test reasoning",
             currency="INR",
             entry_price=100.0,
@@ -61,7 +61,7 @@ class TestTraderProposalCurrencyField:
 
         # The rendered output should still work even without currency explicitly shown
         # (currency is metadata for the execution layer)
-        assert "BUY" in rendered
+        assert "BUY" in rendered  # render_trader_proposal uppercases the action value
         assert "Test reasoning" in rendered
 
 
@@ -144,6 +144,6 @@ class TestPortfolioDecisionCurrencyAndExchangeFields:
         rendered = render_pm_decision(decision)
 
         # The rendered output should still work
-        assert "BUY" in rendered
+        assert "Buy" in rendered  # PortfolioRating.BUY.value is "Buy"
         assert "Test summary" in rendered
         assert "Test thesis" in rendered
