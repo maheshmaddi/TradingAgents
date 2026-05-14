@@ -1,4 +1,4 @@
-from .alpha_vantage_common import _make_api_request
+from .alpha_vantage_common import _make_api_request, _to_alpha_vantage_symbol
 
 
 def _filter_reports_by_date(result, curr_date: str):
@@ -29,8 +29,11 @@ def get_fundamentals(ticker: str, curr_date: str = None) -> str:
     Returns:
         str: Company overview data including financial ratios and key metrics
     """
+    # Convert symbol to Alpha Vantage format (handles .NS/.BO for Indian stocks)
+    av_ticker = _to_alpha_vantage_symbol(ticker)
+
     params = {
-        "symbol": ticker,
+        "symbol": av_ticker,
     }
 
     return _make_api_request("OVERVIEW", params)
@@ -38,18 +41,21 @@ def get_fundamentals(ticker: str, curr_date: str = None) -> str:
 
 def get_balance_sheet(ticker: str, freq: str = "quarterly", curr_date: str = None):
     """Retrieve balance sheet data for a given ticker symbol using Alpha Vantage."""
-    result = _make_api_request("BALANCE_SHEET", {"symbol": ticker})
+    av_ticker = _to_alpha_vantage_symbol(ticker)
+    result = _make_api_request("BALANCE_SHEET", {"symbol": av_ticker})
     return _filter_reports_by_date(result, curr_date)
 
 
 def get_cashflow(ticker: str, freq: str = "quarterly", curr_date: str = None):
     """Retrieve cash flow statement data for a given ticker symbol using Alpha Vantage."""
-    result = _make_api_request("CASH_FLOW", {"symbol": ticker})
+    av_ticker = _to_alpha_vantage_symbol(ticker)
+    result = _make_api_request("CASH_FLOW", {"symbol": av_ticker})
     return _filter_reports_by_date(result, curr_date)
 
 
 def get_income_statement(ticker: str, freq: str = "quarterly", curr_date: str = None):
     """Retrieve income statement data for a given ticker symbol using Alpha Vantage."""
-    result = _make_api_request("INCOME_STATEMENT", {"symbol": ticker})
+    av_ticker = _to_alpha_vantage_symbol(ticker)
+    result = _make_api_request("INCOME_STATEMENT", {"symbol": av_ticker})
     return _filter_reports_by_date(result, curr_date)
 
