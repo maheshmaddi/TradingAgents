@@ -25,10 +25,15 @@ logger = logging.getLogger(__name__)
 _API = "https://www.reddit.com/r/{sub}/search.json?{qs}"
 _UA = "tradingagents/0.2 (+https://github.com/TauricResearch/TradingAgents)"
 
-# Default subreddits ordered roughly by signal density for ticker-specific
-# discussion. wallstreetbets has the most volume but most noise; stocks /
-# investing trend more measured. Caller can override.
-DEFAULT_SUBREDDITS = ("wallstreetbets", "stocks", "investing")
+# Subreddits by market. US-focused subreddits prioritize volume and diversity;
+# India-focused subreddits target Indian market discussion.
+SUBREDDITS_BY_MARKET = {
+    "US": ("wallstreetbets", "stocks", "investing"),
+    "IN": ("IndianStockMarket", "IndiaInvestments", "DalalStreetTalks", "StockMarketIndia", "NSEbets"),
+}
+
+# Default for backward compatibility (uses US subreddits)
+DEFAULT_SUBREDDITS = SUBREDDITS_BY_MARKET["US"]
 
 
 def _fetch_subreddit(
@@ -58,7 +63,7 @@ def _fetch_subreddit(
 
 def fetch_reddit_posts(
     ticker: str,
-    subreddits: Iterable[str] = DEFAULT_SUBREDDITS,
+    subreddits: Iterable[str] | None = None,
     limit_per_sub: int = 5,
     timeout: float = 10.0,
     inter_request_delay: float = 0.4,
@@ -68,7 +73,16 @@ def fetch_reddit_posts(
 
     ``inter_request_delay`` keeps us under Reddit's public rate limit
     (~10 req/min per IP) even if the caller queries many subreddits.
+
+    If ``subreddits`` is not provided, automatically selects subreddits
+    based on the ticker's market (IN for Indian stocks, US for others).
     """
+    # Auto-detect market and select subreddits if not provided
+    if subreddits is None:
+        from .markets import detect_market_from_ticker
+        market = detect_market_from_ticker(ticker)
+        subreddits = SUBREDDITS_BY_MARKET.get(market, SUBREDDITS_BY_MARKET["US"])
+
     blocks = []
     total_posts = 0
     for i, sub in enumerate(subreddits):
