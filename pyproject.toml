@@ -32,6 +32,23 @@ dependencies = [
     "yfinance>=0.2.63",
 ]
 
+[project.optional-dependencies]
+# Indian market support (NSE/BSE data vendors)
+india = [
+    "nsepython>=1.0",
+    "bsedata>=0.1",
+    "nsetools>=1.0",
+]
+# Live broker integration (Zerodha Kite, Upstox)
+broker = [
+    "kiteconnect>=5.0.0",
+    "upstox-python-sdk>=1.0",
+]
+# All optional dependencies
+all = [
+    "tradingagents[india,broker]",
+]
+
 [project.scripts]
 tradingagents = "cli.main:app"
 
