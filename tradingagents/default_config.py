@@ -17,6 +17,10 @@ _ENV_OVERRIDES = {
     "TRADINGAGENTS_MAX_RISK_ROUNDS":      "max_risk_discuss_rounds",
     "TRADINGAGENTS_CHECKPOINT_ENABLED":   "checkpoint_enabled",
     "TRADINGAGENTS_BENCHMARK_TICKER":     "benchmark_ticker",
+    "TRADINGAGENTS_MARKET":               "market",
+    "TRADINGAGENTS_CURRENCY":             "currency",
+    "TRADINGAGENTS_TIMEZONE":             "timezone",
+    "TRADINGAGENTS_ALLOW_LIVE_TRADING":   "allow_live_trading",
 }
 
 
@@ -50,6 +54,34 @@ DEFAULT_CONFIG = _apply_env_overrides({
     # the oldest resolved entries are pruned once this limit is exceeded.
     # Pending entries are never pruned. None disables rotation entirely.
     "memory_log_max_entries": None,
+    # Market configuration
+    "market": "US",
+    "currency": "USD",
+    "currency_symbol": "$",
+    "timezone": "America/New_York",
+    "market_profiles": {
+        "US": {
+            "currency": "USD",
+            "currency_symbol": "$",
+            "timezone": "America/New_York",
+            "exchanges": ["NYSE", "NASDAQ"],
+            "benchmark": "SPY",
+            "regulators": "SEC",
+            "fiscal_year": "Jan–Dec",
+        },
+        "IN": {
+            "currency": "INR",
+            "currency_symbol": "₹",
+            "timezone": "Asia/Kolkata",
+            "exchanges": ["NSE", "BSE"],
+            "benchmark": "^NSEI",
+            "regulators": "SEBI, RBI",
+            "fiscal_year": "Apr–Mar",
+        },
+    },
+    # Trading execution (safety: paper trading by default)
+    "allow_live_trading": False,
+    "execute_orders": False,
     # LLM settings
     "llm_provider": "openai",
     "deep_think_llm": "gpt-5.4",
@@ -88,6 +120,19 @@ DEFAULT_CONFIG = _apply_env_overrides({
         "geopolitical risk trade war sanctions",
         "ECB Bank of England BOJ central bank policy",
         "oil commodities supply chain energy",
+    ],
+    # India-specific market queries for global news
+    "india_news_queries": [
+        "RBI monetary policy",
+        "SEBI regulation",
+        "Nifty 50",
+        "Sensex",
+        "Union Budget",
+        "GST council",
+        "FII DII flows",
+        "INR USD exchange rate",
+        "Reliance Industries",
+        "TCS Infosys earnings",
     ],
     # Data vendor configuration
     # Category-level configuration (default for all tools in category)
