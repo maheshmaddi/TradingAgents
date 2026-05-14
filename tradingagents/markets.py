@@ -10,6 +10,24 @@ from __future__ import annotations
 from typing import Literal, Optional
 
 
+def is_indian_ticker(symbol: str) -> bool:
+    """Check if a ticker symbol is for an Indian stock.
+
+    Args:
+        symbol: Ticker symbol (e.g., "RELIANCE.NS", "TCS.BO")
+
+    Returns:
+        True if the ticker has .NS or .BO suffix
+
+    Examples:
+        >>> is_indian_ticker("RELIANCE.NS")
+        True
+        >>> is_indian_ticker("AAPL")
+        False
+    """
+    return symbol.upper().endswith((".NS", ".BO"))
+
+
 def detect_market_from_ticker(symbol: str) -> Literal["US", "IN"]:
     """Detect market from ticker symbol based on exchange suffix.
 

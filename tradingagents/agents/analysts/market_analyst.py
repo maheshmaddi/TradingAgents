@@ -1,6 +1,7 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from tradingagents.agents.utils.agent_utils import (
     build_instrument_context,
+    format_instrument_context_str,
     get_indicators,
     get_language_instruction,
     get_stock_data,
@@ -14,17 +15,7 @@ def create_market_analyst(llm):
         current_date = state["trade_date"]
         config = get_config()
         instrument_context = build_instrument_context(state["company_of_interest"], config)
-
-        # Format instrument context for prompt
-        instrument_context_str = (
-            f"The instrument to analyze is `{instrument_context['ticker']}`. "
-            f"Use this exact ticker in every tool call, report, and recommendation. "
-            f"Market: {instrument_context['market']}, "
-            f"Currency: {instrument_context['currency_symbol']}, "
-            f"Trading Hours: {instrument_context['trading_hours']}, "
-            f"Regulators: {instrument_context['regulators']}, "
-            f"Fiscal Year: {instrument_context['fiscal_year']}."
-        )
+        instrument_context_str = format_instrument_context_str(instrument_context)
 
         tools = [
             get_stock_data,

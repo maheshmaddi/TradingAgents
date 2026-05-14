@@ -8,18 +8,7 @@ from dateutil.relativedelta import relativedelta
 
 from .config import get_config
 from .stockstats_utils import yf_retry
-
-
-def _is_indian_ticker(symbol: str) -> bool:
-    """Check if a ticker symbol is for an Indian stock.
-
-    Args:
-        symbol: Ticker symbol (e.g., "RELIANCE.NS", "TCS.NS")
-
-    Returns:
-        True if the ticker has .NS or .BO suffix
-    """
-    return symbol.upper().endswith((".NS", ".BO"))
+from ..markets import is_indian_ticker
 
 
 def _get_india_search_terms(symbol: str) -> list[str]:

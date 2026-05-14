@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from tradingagents.agents.utils.agent_utils import (
     build_instrument_context,
+    format_instrument_context_str,
     get_language_instruction,
     get_news,
 )
@@ -51,13 +52,7 @@ def create_sentiment_analyst(llm):
         config = get_config()
         instrument_context = build_instrument_context(ticker, config)
 
-        # Format instrument context for prompt
-        instrument_context_str = (
-            f"The instrument to analyze is `{instrument_context['ticker']}`. "
-            f"Market: {instrument_context['market']}, "
-            f"Currency: {instrument_context['currency_symbol']}, "
-            f"Regulators: {instrument_context['regulators']}."
-        )
+        instrument_context_str = format_instrument_context_str(instrument_context)
 
         # Pre-fetch all three sources. Each fetcher degrades gracefully and
         # returns a string (no exceptions surface from here), so the LLM

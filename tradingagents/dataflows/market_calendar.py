@@ -58,6 +58,12 @@ NSE_HOLIDAYS_2026 = [
 # Combined holidays lookup
 NSE_ALL_HOLIDAYS = set(NSE_HOLIDAYS_2025 + NSE_HOLIDAYS_2026)
 
+# NOTE: NSE also has a special "Muhurat Trading" session on Diwali evening
+# (typically 1 hour, ~6:15 PM IST). This is not reflected in is_nse_trading_day()
+# because it operates on a different schedule. Handle Muhurat sessions
+# separately if needed. Also, holidays after 2026 must be added manually
+# from NSE's published calendar each year.
+
 
 # ---------------------------------------------------------------------------
 # Helper functions

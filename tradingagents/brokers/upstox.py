@@ -41,10 +41,15 @@ class UpstoxBroker(BrokerClient):
         try:
             from upstox_sdk import UpstoxClient
         except ImportError:
-            raise ImportError(
-                "upstox-python-sdk library is required for Upstox integration. "
-                "Install it with: pip install upstox-python-sdk"
-            )
+            try:
+                # Package name is upstox-python-sdk but import may differ
+                import upstox_sdk
+                UpstoxClient = upstox_sdk.UpstoxClient
+            except ImportError:
+                raise ImportError(
+                    "upstox-python-sdk library is required for Upstox integration. "
+                    "Install it with: pip install upstox-python-sdk"
+                )
 
         super().__init__(config)
 

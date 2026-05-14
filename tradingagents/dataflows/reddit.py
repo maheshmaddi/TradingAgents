@@ -79,7 +79,7 @@ def fetch_reddit_posts(
     """
     # Auto-detect market and select subreddits if not provided
     if subreddits is None:
-        from .markets import detect_market_from_ticker
+        from ..markets import detect_market_from_ticker
         market = detect_market_from_ticker(ticker)
         subreddits = SUBREDDITS_BY_MARKET.get(market, SUBREDDITS_BY_MARKET["US"])
 

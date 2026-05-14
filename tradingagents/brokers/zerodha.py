@@ -213,20 +213,33 @@ class ZerodhaKiteBroker(BrokerClient):
             self.authenticate()
 
         try:
-            # Map OrderType to Kite constants
-            order_type_map = {
-                "MARKET": "MARKET",
-                "LIMIT": "LIMIT",
-                "STOP_LOSS": "SL",
-                "STOP_LOSS_LIMIT": "SL-M",
-            }
-
-            # Map ProductType to Kite constants
-            product_map = {
-                "INTRADAY": "MIS",
-                "DELIVERY": "CNC",
-                "MARGIN": "NRML",
-            }
+            # Map OrderType to kiteconnect constants
+            try:
+                from kiteconnect import KiteConnect as _Kite
+                ORDER_TYPE_MAP = {
+                    "MARKET": _Kite.ORDER_TYPE_MARKET,
+                    "LIMIT": _Kite.ORDER_TYPE_LIMIT,
+                    "STOP_LOSS": _Kite.ORDER_TYPE_SL,
+                    "STOP_LOSS_LIMIT": _Kite.ORDER_TYPE_SLM,
+                }
+                PRODUCT_MAP = {
+                    "INTRADAY": _Kite.PRODUCT_MIS,
+                    "DELIVERY": _Kite.PRODUCT_CNC,
+                    "MARGIN": _Kite.PRODUCT_NRML,
+                }
+            except (ImportError, AttributeError):
+                # Fallback to string constants
+                ORDER_TYPE_MAP = {
+                    "MARKET": "MARKET",
+                    "LIMIT": "LIMIT",
+                    "STOP_LOSS": "SL",
+                    "STOP_LOSS_LIMIT": "SL-M",
+                }
+                PRODUCT_MAP = {
+                    "INTRADAY": "MIS",
+                    "DELIVERY": "CNC",
+                    "MARGIN": "NRML",
+                }
 
             # Place order
             order_id = self.kite.place_order(
@@ -234,10 +247,10 @@ class ZerodhaKiteBroker(BrokerClient):
                 exchange=intent.exchange,
                 transaction_type=intent.side.value,
                 quantity=intent.quantity,
-                order_type=order_type_map[intent.order_type.value],
+                order_type=ORDER_TYPE_MAP[intent.order_type.value],
                 price=intent.price or 0,
                 trigger_price=intent.trigger_price or 0,
-                product=product_map[intent.product.value],
+                product=PRODUCT_MAP[intent.product.value],
                 validity="DAY",
             )
 

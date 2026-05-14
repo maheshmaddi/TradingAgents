@@ -93,6 +93,26 @@ def build_instrument_context(ticker: str, config: dict | None = None) -> dict:
         "fiscal_year": market_profile.get("fiscal_year", ""),
     }
 
+
+def format_instrument_context_str(ctx: dict) -> str:
+    """Format instrument context dict into a human-readable string for agent prompts.
+
+    Args:
+        ctx: Context dictionary from build_instrument_context()
+
+    Returns:
+        Formatted string suitable for injecting into LLM prompts
+    """
+    return (
+        f"The instrument to analyze is `{ctx['ticker']}`. "
+        f"Use this exact ticker in every tool call, report, and recommendation. "
+        f"Market: {ctx['market']}, "
+        f"Currency: {ctx['currency_symbol']}, "
+        f"Trading Hours: {ctx['trading_hours']}, "
+        f"Regulators: {ctx['regulators']}, "
+        f"Fiscal Year: {ctx['fiscal_year']}."
+    )
+
 def create_msg_delete():
     def delete_messages(state):
         """Clear messages and add placeholder for Anthropic compatibility"""

@@ -8,22 +8,8 @@ import pytz
 from .stockstats_utils import StockstatsUtils, _clean_dataframe, yf_retry, load_ohlcv, filter_financials_by_date
 
 
-def _is_indian_ticker(symbol: str) -> bool:
-    """Check if a ticker symbol is for an Indian stock.
+from ..markets import is_indian_ticker
 
-    Args:
-        symbol: Ticker symbol (e.g., "RELIANCE.NS", "TCS.NS")
-
-    Returns:
-        True if the ticker has .NS or .BO suffix
-
-    Examples:
-        >>> _is_indian_ticker("RELIANCE.NS")
-        True
-        >>> _is_indian_ticker("AAPL")
-        False
-    """
-    return symbol.upper().endswith((".NS", ".BO"))
 
 def get_YFin_data_online(
     symbol: Annotated[str, "ticker symbol of the company"],
@@ -48,7 +34,7 @@ def get_YFin_data_online(
 
     # Handle timezone: convert Indian tickers to IST, strip timezone for others
     if data.index.tz is not None:
-        if _is_indian_ticker(symbol):
+        if is_indian_ticker(symbol):
             # Convert to IST for Indian tickers
             ist = pytz.timezone("Asia/Kolkata")
             data.index = data.index.tz_convert(ist)

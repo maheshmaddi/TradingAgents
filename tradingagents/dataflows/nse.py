@@ -155,9 +155,12 @@ def get_index_constituents_nse(index_symbol: str = "^NSEI") -> List[str]:
         List of constituent stock symbols
 
     Note:
-        This is a placeholder implementation.
+        This returns a STATIC list that may go stale. The Nifty 50
+        index is rebalanced quarterly by NSE. Update this list when
+        nsepython adds dynamic index constituent support, or refresh
+        manually after each quarterly rebalance.
     """
-    # Nifty 50 stocks (static list as of 2025)
+    # Nifty 50 stocks (static list — update quarterly after NSE rebalance)
     nifty_50 = [
         "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS",
         "SBIN.NS", "BHARTIARTL.NS", "KOTAKBANK.NS", "LICI.NS", "ITC.NS",
