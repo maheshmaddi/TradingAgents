@@ -23,9 +23,18 @@ from .alpha_vantage import (
     get_global_news as get_alpha_vantage_global_news,
 )
 from .alpha_vantage_common import AlphaVantageRateLimitError
+# Indian market vendors
+try:
+    from .nse import get_stock_data_nse, get_quote_nse
+    from .bse import get_quote_bse
+    from .india_news import get_india_market_news
+    NSE_AVAILABLE = True
+except ImportError:
+    NSE_AVAILABLE = False
 
 # Configuration and routing logic
 from .config import get_config
+from ..markets import detect_market_from_ticker
 
 # Tools organized by category
 TOOLS_CATEGORIES = {
@@ -63,6 +72,8 @@ TOOLS_CATEGORIES = {
 VENDOR_LIST = [
     "yfinance",
     "alpha_vantage",
+    "nse",
+    "bse",
 ]
 
 # Mapping of methods to their vendor-specific implementations
@@ -71,6 +82,7 @@ VENDOR_METHODS = {
     "get_stock_data": {
         "alpha_vantage": get_alpha_vantage_stock,
         "yfinance": get_YFin_data_online,
+        "nse": get_stock_data_nse if NSE_AVAILABLE else None,
     },
     # technical_indicators
     "get_indicators": {
@@ -98,14 +110,22 @@ VENDOR_METHODS = {
     "get_news": {
         "alpha_vantage": get_alpha_vantage_news,
         "yfinance": get_news_yfinance,
+        "india_news": get_india_market_news if NSE_AVAILABLE else None,
     },
     "get_global_news": {
         "yfinance": get_global_news_yfinance,
         "alpha_vantage": get_alpha_vantage_global_news,
+        "india_news": get_india_market_news if NSE_AVAILABLE else None,
     },
     "get_insider_transactions": {
         "alpha_vantage": get_alpha_vantage_insider_transactions,
         "yfinance": get_yfinance_insider_transactions,
+    },
+    # quote (Indian markets)
+    "get_quote": {
+        "nse": get_quote_nse if NSE_AVAILABLE else None,
+        "bse": get_quote_bse if NSE_AVAILABLE else None,
+        "yfinance": get_YFin_data_online,
     },
 }
 
@@ -119,6 +139,7 @@ def get_category_for_method(method: str) -> str:
 def get_vendor(category: str, method: str = None) -> str:
     """Get the configured vendor for a data category or specific tool method.
     Tool-level configuration takes precedence over category-level.
+    Market-aware: prefers NSE/BSE when config['market'] == 'IN'.
     """
     config = get_config()
 
@@ -128,13 +149,36 @@ def get_vendor(category: str, method: str = None) -> str:
         if method in tool_vendors:
             return tool_vendors[method]
 
+    # Market-aware vendor selection for India
+    if config.get("market") == "IN" and NSE_AVAILABLE:
+        # Prefer NSE for core stock data in India
+        if category == "core_stock_apis":
+            return "nse"
+        # Use india_news for news_data in India
+        if category == "news_data":
+            return "india_news"
+
     # Fall back to category-level configuration
     return config.get("data_vendors", {}).get(category, "default")
 
 def route_to_vendor(method: str, *args, **kwargs):
-    """Route method calls to appropriate vendor implementation with fallback support."""
+    """Route method calls to appropriate vendor implementation with fallback support.
+    Market-aware: detects market from ticker argument and prefers NSE/BSE for Indian tickers.
+    """
     category = get_category_for_method(method)
-    vendor_config = get_vendor(category, method)
+
+    # Detect market from ticker if available in kwargs
+    ticker = kwargs.get('ticker') or (args[0] if args else None)
+    if ticker and isinstance(ticker, str):
+        detected_market = detect_market_from_ticker(ticker)
+        if detected_market == "IN" and NSE_AVAILABLE:
+            # Prefer NSE for Indian tickers when available
+            vendor_config = "nse"
+        else:
+            vendor_config = get_vendor(category, method)
+    else:
+        vendor_config = get_vendor(category, method)
+
     primary_vendors = [v.strip() for v in vendor_config.split(',')]
 
     if method not in VENDOR_METHODS:
@@ -158,5 +202,10 @@ def route_to_vendor(method: str, *args, **kwargs):
             return impl_func(*args, **kwargs)
         except AlphaVantageRateLimitError:
             continue  # Only rate limits trigger fallback
+        except Exception:
+            # If NSE/BSE fails, fall back to yfinance for Indian tickers
+            if vendor in ("nse", "bse") and "yfinance" in fallback_vendors:
+                continue
+            raise
 
     raise RuntimeError(f"No available vendor for '{method}'")
