@@ -12,7 +12,19 @@ def create_market_analyst(llm):
 
     def market_analyst_node(state):
         current_date = state["trade_date"]
-        instrument_context = build_instrument_context(state["company_of_interest"])
+        config = get_config()
+        instrument_context = build_instrument_context(state["company_of_interest"], config)
+
+        # Format instrument context for prompt
+        instrument_context_str = (
+            f"The instrument to analyze is `{instrument_context['ticker']}`. "
+            f"Use this exact ticker in every tool call, report, and recommendation. "
+            f"Market: {instrument_context['market']}, "
+            f"Currency: {instrument_context['currency_symbol']}, "
+            f"Trading Hours: {instrument_context['trading_hours']}, "
+            f"Regulators: {instrument_context['regulators']}, "
+            f"Fiscal Year: {instrument_context['fiscal_year']}."
+        )
 
         tools = [
             get_stock_data,
@@ -20,7 +32,8 @@ def create_market_analyst(llm):
         ]
 
         system_message = (
-            """You are a trading assistant tasked with analyzing financial markets. Your role is to select the **most relevant indicators** for a given market condition or trading strategy from the following list. The goal is to choose up to **8 indicators** that provide complementary insights without redundancy. Categories and each category's indicators are:
+            f"""You are a trading assistant tasked with analyzing financial markets in the {instrument_context['market']} market. """
+            """Your role is to select the **most relevant indicators** for a given market condition or trading strategy from the following list. The goal is to choose up to **8 indicators** that provide complementary insights without redundancy. Categories and each category's indicators are:
 
 Moving Averages:
 - close_50_sma: 50 SMA: A medium-term trend indicator. Usage: Identify trend direction and serve as dynamic support/resistance. Tips: It lags price; combine with faster indicators for timely signals.
@@ -69,7 +82,7 @@ Volume-Based Indicators:
         prompt = prompt.partial(system_message=system_message)
         prompt = prompt.partial(tool_names=", ".join([tool.name for tool in tools]))
         prompt = prompt.partial(current_date=current_date)
-        prompt = prompt.partial(instrument_context=instrument_context)
+        prompt = prompt.partial(instrument_context=instrument_context_str)
 
         chain = prompt | llm.bind_tools(tools)
 

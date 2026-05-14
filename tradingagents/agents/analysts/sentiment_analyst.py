@@ -29,6 +29,7 @@ from tradingagents.agents.utils.agent_utils import (
 )
 from tradingagents.dataflows.reddit import fetch_reddit_posts
 from tradingagents.dataflows.stocktwits import fetch_stocktwits_messages
+from tradingagents.dataflows.config import get_config
 
 
 def _seven_days_back(trade_date: str) -> str:
@@ -47,7 +48,16 @@ def create_sentiment_analyst(llm):
         ticker = state["company_of_interest"]
         end_date = state["trade_date"]
         start_date = _seven_days_back(end_date)
-        instrument_context = build_instrument_context(ticker)
+        config = get_config()
+        instrument_context = build_instrument_context(ticker, config)
+
+        # Format instrument context for prompt
+        instrument_context_str = (
+            f"The instrument to analyze is `{instrument_context['ticker']}`. "
+            f"Market: {instrument_context['market']}, "
+            f"Currency: {instrument_context['currency_symbol']}, "
+            f"Regulators: {instrument_context['regulators']}."
+        )
 
         # Pre-fetch all three sources. Each fetcher degrades gracefully and
         # returns a string (no exceptions surface from here), so the LLM
@@ -63,6 +73,7 @@ def create_sentiment_analyst(llm):
             news_block=news_block,
             stocktwits_block=stocktwits_block,
             reddit_block=reddit_block,
+            market_context=instrument_context,
         )
 
         prompt = ChatPromptTemplate.from_messages(
@@ -81,7 +92,7 @@ def create_sentiment_analyst(llm):
 
         prompt = prompt.partial(system_message=system_message)
         prompt = prompt.partial(current_date=end_date)
-        prompt = prompt.partial(instrument_context=instrument_context)
+        prompt = prompt.partial(instrument_context=instrument_context_str)
 
         # No bind_tools — the data is already in the prompt; a single LLM
         # call produces the report directly.
@@ -104,9 +115,19 @@ def _build_system_message(
     news_block: str,
     stocktwits_block: str,
     reddit_block: str,
+    market_context: dict | None = None,
 ) -> str:
     """Assemble the sentiment-analyst system message with structured data blocks."""
-    return f"""You are a financial market sentiment analyst. Your task is to produce a comprehensive sentiment report for {ticker} covering the period from {start_date} to {end_date}, drawing on three complementary data sources that have already been collected for you.
+    if market_context is None:
+        market_context = {}
+
+    market_name = market_context.get("market", "US")
+    currency_symbol = market_context.get("currency_symbol", "$")
+    regulators = market_context.get("regulators", "SEC")
+
+    return f"""You are a financial market sentiment analyst for the {market_name} market (regulated by {regulators}). Your task is to produce a comprehensive sentiment report for {ticker} covering the period from {start_date} to {end_date}, drawing on three complementary data sources that have already been collected for you.
+
+Note: All prices are in {currency_symbol} unless otherwise specified.
 
 ## Data sources (pre-fetched, in this prompt)
 

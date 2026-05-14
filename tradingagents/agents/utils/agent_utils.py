@@ -36,13 +36,62 @@ def get_language_instruction() -> str:
     return f" Write your entire response in {lang}."
 
 
-def build_instrument_context(ticker: str) -> str:
-    """Describe the exact instrument so agents preserve exchange-qualified tickers."""
-    return (
-        f"The instrument to analyze is `{ticker}`. "
-        "Use this exact ticker in every tool call, report, and recommendation, "
-        "preserving any exchange suffix (e.g. `.TO`, `.L`, `.HK`, `.T`)."
-    )
+def build_instrument_context(ticker: str, config: dict | None = None) -> dict:
+    """Build structured context about the trading instrument.
+
+    Returns a dictionary with market-specific information including currency,
+    timezone, trading hours, regulators, and fiscal year. This context is
+    injected into agent prompts for market-aware analysis.
+
+    Args:
+        ticker: The ticker symbol to analyze
+        config: Optional configuration dict (uses global config if not provided)
+
+    Returns:
+        Dictionary with market context information
+
+    Examples:
+        >>> build_instrument_context("RELIANCE.NS")
+        {
+            "ticker": "RELIANCE.NS",
+            "market": "IN",
+            "currency": "INR",
+            "currency_symbol": "₹",
+            "timezone": "Asia/Kolkata",
+            "exchanges": ["NSE", "BSE"],
+            "trading_hours": "9:15 AM - 3:30 PM IST",
+            "regulators": "SEBI, RBI",
+            "benchmark": "^NSEI",
+            "fiscal_year": "Apr–Mar",
+        }
+    """
+    from tradingagents.dataflows.config import get_config
+    from tradingagents.markets import detect_market_from_ticker
+
+    if config is None:
+        config = get_config()
+
+    market = detect_market_from_ticker(ticker)
+    market_profile = config.get("market_profiles", {}).get(market, {})
+
+    # Build trading hours string based on market
+    if market == "IN":
+        trading_hours = "9:15 AM - 3:30 PM IST"
+    else:
+        trading_hours = "9:30 AM - 4:00 PM ET"
+
+    return {
+        "ticker": ticker,
+        "market": market,
+        "currency": market_profile.get("currency", "USD"),
+        "currency_symbol": market_profile.get("currency_symbol", "$"),
+        "timezone": market_profile.get("timezone", "America/New_York"),
+        "exchanges": market_profile.get("exchanges", []),
+        "trading_hours": trading_hours,
+        "regulators": market_profile.get("regulators", ""),
+        "benchmark": market_profile.get("benchmark", ""),
+        "fiscal_year": market_profile.get("fiscal_year", ""),
+    }
 
 def create_msg_delete():
     def delete_messages(state):

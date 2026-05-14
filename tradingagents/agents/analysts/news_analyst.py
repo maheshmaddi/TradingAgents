@@ -11,7 +11,16 @@ from tradingagents.dataflows.config import get_config
 def create_news_analyst(llm):
     def news_analyst_node(state):
         current_date = state["trade_date"]
-        instrument_context = build_instrument_context(state["company_of_interest"])
+        config = get_config()
+        instrument_context = build_instrument_context(state["company_of_interest"], config)
+
+        # Format instrument context for prompt
+        instrument_context_str = (
+            f"The instrument to analyze is `{instrument_context['ticker']}`. "
+            f"Market: {instrument_context['market']}, "
+            f"Currency: {instrument_context['currency_symbol']}, "
+            f"Regulators: {instrument_context['regulators']}."
+        )
 
         tools = [
             get_news,
@@ -19,7 +28,11 @@ def create_news_analyst(llm):
         ]
 
         system_message = (
-            "You are a news researcher tasked with analyzing recent news and trends over the past week. Please write a comprehensive report of the current state of the world that is relevant for trading and macroeconomics. Use the available tools: get_news(query, start_date, end_date) for company-specific or targeted news searches, and get_global_news(curr_date, look_back_days, limit) for broader macroeconomic news. Provide specific, actionable insights with supporting evidence to help traders make informed decisions."
+            f"You are a news researcher tasked with analyzing recent news and trends in the {instrument_context['market']} market. "
+            "Please write a comprehensive report of the current state of the world that is relevant for trading and macroeconomics. "
+            "Use the available tools: get_news(query, start_date, end_date) for company-specific or targeted news searches, "
+            "and get_global_news(curr_date, look_back_days, limit) for broader macroeconomic news. "
+            "Provide specific, actionable insights with supporting evidence to help traders make informed decisions."
             + """ Make sure to append a Markdown table at the end of the report to organize key points in the report, organized and easy to read."""
             + get_language_instruction()
         )
@@ -44,7 +57,7 @@ def create_news_analyst(llm):
         prompt = prompt.partial(system_message=system_message)
         prompt = prompt.partial(tool_names=", ".join([tool.name for tool in tools]))
         prompt = prompt.partial(current_date=current_date)
-        prompt = prompt.partial(instrument_context=instrument_context)
+        prompt = prompt.partial(instrument_context=instrument_context_str)
 
         chain = prompt | llm.bind_tools(tools)
         result = chain.invoke(state["messages"])
