@@ -162,6 +162,55 @@ Alternatively, copy `.env.example` to `.env` and fill in your keys:
 cp .env.example .env
 ```
 
+### Indian Market Support
+
+TradingAgents now supports Indian stock markets (NSE/BSE) with first-class features:
+
+**Install extras:**
+```bash
+pip install tradingagents[india]    # NSE/BSE data vendors
+pip install tradingagents[broker]   # Live broker integration (Zerodha Kite, Upstox)
+pip install tradingagents[all]      # All optional dependencies
+```
+
+**CLI flag:**
+```bash
+tradingagents --market india --ticker RELIANCE.NS
+```
+
+**Supported features:**
+- **Market detection**: Auto-detects from ticker suffix (.NS for NSE, .BO for BSE)
+- **IST timezone & NSE trading calendar**: Trading hours 9:15 AM - 3:30 PM IST, with NSE holidays
+- **INR currency context**: Agent prompts and schemas use ₹ symbol and INR-denominated prices
+- **NSE/BSE data vendors**: nsepython for NSE, bsedata for BSE (with yfinance fallback)
+- **India-specific news**: Moneycontrol, Economic Times, LiveMint RSS feeds
+- **India-focused Reddit**: r/IndianStockMarket, r/IndiaInvestments, r/DalalStreetTalks
+- **Global news queries**: RBI policy, SEBI regulation, Nifty 50, Union Budget, FII/DII flows
+- **Live broker integration**: Zerodha Kite Connect, Upstox (paper trading by default)
+
+**Environment variables (for live trading):**
+```bash
+export KITE_API_KEY=...              # Zerodha Kite API key
+export KITE_API_SECRET=...           # Zerodha Kite API secret
+export KITE_ACCESS_TOKEN=...          # Zerodha access token
+export UPSTOX_API_KEY=...             # Upstox API key
+export UPSTOX_API_SECRET=...          # Upstox API secret
+export UPSTOX_ACCESS_TOKEN=...        # Upstox access token
+
+# Safety flags (required for live trading)
+export TRADINGAGENTS_ALLOW_LIVE_TRADING=True
+export TRADINGAGENTS_CONFIRM_LIVE=YES
+```
+
+**⚠️ Safety: Live trading is disabled by default.** Paper trading is the default execution mode. To enable live order execution, both `TRADINGAGENTS_ALLOW_LIVE_TRADING=True` and `TRADINGAGENTS_CONFIRM_LIVE=YES` must be set. Every order is logged with full details before submission.
+
+**Sample commands:**
+```bash
+tradingagents --market india --ticker RELIANCE.NS
+tradingagents --market india --ticker INFY.NS --paper-trading
+tradingagents --market auto --ticker TCS.BO  # Auto-detects from .BO suffix
+```
+
 ### CLI Usage
 
 Launch the interactive CLI:
