@@ -136,6 +136,13 @@ class TraderProposal(BaseModel):
         default=None,
         description="Optional sizing guidance, e.g. '5% of portfolio'.",
     )
+    currency: str = Field(
+        default="USD",
+        description=(
+            "The currency for all price fields. Defaults to USD, but will be "
+            "set to INR for Indian stocks, EUR for European stocks, etc."
+        ),
+    )
 
 
 def render_trader_proposal(proposal: TraderProposal) -> str:
@@ -203,6 +210,20 @@ class PortfolioDecision(BaseModel):
     time_horizon: Optional[str] = Field(
         default=None,
         description="Optional recommended holding period, e.g. '3-6 months'.",
+    )
+    currency: str = Field(
+        default="USD",
+        description=(
+            "The currency for all price fields. Defaults to USD, but will be "
+            "set to INR for Indian stocks, EUR for European stocks, etc."
+        ),
+    )
+    exchange: Optional[str] = Field(
+        default=None,
+        description=(
+            "The primary exchange where the instrument trades (e.g., 'NSE', 'BSE', "
+            "'NYSE', 'NASDAQ'). Optional; can be inferred from ticker suffix."
+        ),
     )
 
 

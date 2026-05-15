@@ -12,7 +12,7 @@ from tradingagents.llm_clients.model_catalog import get_model_options
 
 console = Console()
 
-TICKER_INPUT_EXAMPLES = "Examples: SPY, CNC.TO, 7203.T, 0700.HK"
+TICKER_INPUT_EXAMPLES = "Examples: SPY, CNC.TO, 7203.T, 0700.HK, RELIANCE.NS, INFY.NS, TCS.NS, HDFCBANK.NS, TCS.BO"
 
 ANALYST_ORDER = [
     ("Market Analyst", AnalystType.MARKET),
@@ -43,8 +43,33 @@ def get_ticker() -> str:
 
 
 def normalize_ticker_symbol(ticker: str) -> str:
-    """Normalize ticker input while preserving exchange suffixes."""
-    return ticker.strip().upper()
+    """Normalize ticker input while preserving exchange suffixes.
+
+    Preserves .NS/.BO suffixes for Indian stocks while uppercasing the root symbol.
+    Also preserves other common exchange suffixes (.TO, .L, .HK, .T, etc.).
+
+    Args:
+        ticker: Raw ticker input from user
+
+    Returns:
+        Normalized ticker symbol with uppercased root and preserved suffix
+
+    Examples:
+        >>> normalize_ticker_symbol("reliance.ns")
+        'RELIANCE.NS'
+        >>> normalize_ticker_symbol("TCS.bo")
+        'TCS.BO'
+        >>> normalize_ticker_symbol("aapl")
+        'AAPL'
+    """
+    ticker = ticker.strip()
+    # Preserve suffix, uppercase the root
+    suffixes = [".NS", ".BO", ".TO", ".L", ".HK", ".T", ".SZ", ".SS", ".AX", ".NZ"]
+    for suffix in suffixes:
+        if ticker.upper().endswith(suffix):
+            root = ticker[:-len(suffix)].upper()
+            return root + suffix
+    return ticker.upper()
 
 
 def get_analysis_date() -> str:

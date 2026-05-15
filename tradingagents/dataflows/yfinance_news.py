@@ -8,6 +8,31 @@ from dateutil.relativedelta import relativedelta
 
 from .config import get_config
 from .stockstats_utils import yf_retry
+from ..markets import is_indian_ticker
+
+
+def _get_india_search_terms(symbol: str) -> list[str]:
+    """Generate India-specific search terms for a ticker.
+
+    Args:
+        symbol: Stock ticker symbol (e.g., "RELIANCE.NS")
+
+    Returns:
+        List of search terms including root symbol + India-specific terms
+    """
+    # Remove suffix to get root symbol
+    root = symbol.upper().replace(".NS", "").replace(".BO", "")
+
+    # Generate India-specific search terms
+    terms = [
+        f"{root} NSE",
+        f"{root} BSE",
+        f"{root} Nifty",
+        f"{root} Sensex",
+        f"{root} India stock",
+    ]
+
+    return terms
 
 
 def _extract_article_data(article: dict) -> dict:
@@ -125,13 +150,23 @@ def get_global_news_yfinance(
 
     Returns:
         Formatted string containing global news articles
+
+    Note:
+        Selects market-specific news queries based on config["market"].
+        Uses india_news_queries for Indian market, global_news_queries otherwise.
     """
     config = get_config()
     if look_back_days is None:
         look_back_days = config["global_news_lookback_days"]
     if limit is None:
         limit = config["global_news_article_limit"]
-    search_queries = config["global_news_queries"]
+
+    # Select query set based on market
+    market = config.get("market", "US")
+    if market == "IN" and "india_news_queries" in config:
+        search_queries = config["india_news_queries"]
+    else:
+        search_queries = config["global_news_queries"]
 
     all_news = []
     seen_titles = set()

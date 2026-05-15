@@ -4,7 +4,12 @@ from dateutil.relativedelta import relativedelta
 import pandas as pd
 import yfinance as yf
 import os
+import pytz
 from .stockstats_utils import StockstatsUtils, _clean_dataframe, yf_retry, load_ohlcv, filter_financials_by_date
+
+
+from ..markets import is_indian_ticker
+
 
 def get_YFin_data_online(
     symbol: Annotated[str, "ticker symbol of the company"],
@@ -27,9 +32,15 @@ def get_YFin_data_online(
             f"No data found for symbol '{symbol}' between {start_date} and {end_date}"
         )
 
-    # Remove timezone info from index for cleaner output
+    # Handle timezone: convert Indian tickers to IST, strip timezone for others
     if data.index.tz is not None:
-        data.index = data.index.tz_localize(None)
+        if is_indian_ticker(symbol):
+            # Convert to IST for Indian tickers
+            ist = pytz.timezone("Asia/Kolkata")
+            data.index = data.index.tz_convert(ist)
+        else:
+            # Strip timezone for other markets
+            data.index = data.index.tz_localize(None)
 
     # Round numerical values to 2 decimal places for cleaner display
     numeric_columns = ["Open", "High", "Low", "Close", "Adj Close"]

@@ -128,7 +128,7 @@ class TradingAgentsGraph:
         self.log_states_dict = {}  # date to full state dict
 
         # Set up the graph: keep the workflow for recompilation with a checkpointer.
-        self.workflow = self.graph_setup.setup_graph(selected_analysts)
+        self.workflow = self.graph_setup.setup_graph(selected_analysts, config=self.config)
         self.graph = self.workflow.compile()
         self._checkpointer_ctx = None
 
@@ -425,3 +425,96 @@ class TradingAgentsGraph:
     def process_signal(self, full_signal):
         """Process a signal to extract the core decision."""
         return self.signal_processor.process_signal(full_signal)
+
+    def _build_order_intent(self, decision: str, market_config: dict):
+        """Build OrderIntent from PortfolioDecision for broker execution.
+
+        Args:
+            decision: Portfolio decision string from the portfolio manager
+            market_config: Market configuration dict with currency, exchange, etc.
+
+        Returns:
+            OrderIntent object if decision indicates a trade, None otherwise
+
+        Note:
+            This is a helper function for the executor node (to be added).
+            Parses the portfolio decision and converts it into a concrete order.
+        """
+        from tradingagents.brokers.base import OrderIntent, OrderSide, OrderType, ProductType
+        from tradingagents.agents.schemas import PortfolioRating
+
+        # Simple implementation: parse decision string for action and price
+        # In production, this would use the structured PortfolioDecision schema
+        decision_upper = decision.upper()
+
+        # Determine action from rating
+        if "BUY" in decision_upper:
+            side = OrderSide.BUY
+        elif "SELL" in decision_upper:
+            side = OrderSide.SELL
+        else:
+            return None  # HOLD or no action
+
+        # Extract price target (simple regex)
+        import re
+        price_match = re.search(r'price.*?(\d+\.?\d*)', decision_upper)
+        price = float(price_match.group(1)) if price_match else None
+
+        # Get exchange from market config
+        exchanges = market_config.get("exchanges", ["NSE"])
+        exchange = exchanges[0] if exchanges else "NSE"
+
+        # Build order intent (conservative default quantity)
+        return OrderIntent(
+            symbol=self.ticker,
+            exchange=exchange,
+            side=side,
+            quantity=10,  # Default quantity; should be calculated from portfolio
+            order_type=OrderType.LIMIT if price else OrderType.MARKET,
+            price=price,
+            product=ProductType.DELIVERY,
+        )
+
+    def execute_orders(self, final_state: dict):
+        """Execute orders through broker if enabled.
+
+        Args:
+            final_state: Final state dictionary with portfolio decision
+
+        Note:
+            This is a placeholder for the executor node. In production,
+            this would be integrated into the graph as a conditional node
+            after the portfolio manager, only executing when
+            config["execute_orders"] is True.
+        """
+        if not self.config.get("execute_orders", False):
+            logger.info("Order execution disabled (execute_orders=False)")
+            return
+
+        if not self.config.get("allow_live_trading", False):
+            logger.info("Live trading not allowed (allow_live_trading=False)")
+            return
+
+        # Build order intent from portfolio decision
+        decision = final_state.get("final_trade_decision", "")
+        market_config = {
+            "market": self.config.get("market", "US"),
+            "exchanges": self.config.get("exchanges", []),
+            "currency": self.config.get("currency", "USD"),
+        }
+
+        order_intent = self._build_order_intent(decision, market_config)
+        if order_intent:
+            # Get broker and place order
+            from tradingagents.brokers.factory import get_broker
+
+            broker_name = self.config.get("broker", "paper")
+            broker = get_broker(broker_name, self.config)
+
+            try:
+                result = broker.place_order(order_intent)
+                logger.info(f"Order executed: {result.order_id if result.success else result.message}")
+            except Exception as e:
+                logger.error(f"Order execution failed: {e}")
+        else:
+            logger.info("No order to execute (decision is HOLD or unclear)")

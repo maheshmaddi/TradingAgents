@@ -39,6 +39,35 @@ class AlphaVantageRateLimitError(Exception):
     """Exception raised when Alpha Vantage API rate limit is exceeded."""
     pass
 
+
+def _to_alpha_vantage_symbol(ticker: str) -> str:
+    """Convert ticker symbol to Alpha Vantage premium symbol convention.
+
+    Alpha Vantage uses :NSE and :BSE suffixes for Indian stocks in their
+    premium data feeds. This function converts standard .NS/.BO suffixes
+    to the AV format.
+
+    Args:
+        ticker: Ticker symbol (e.g., "RELIANCE.NS", "TCS.BO")
+
+    Returns:
+        Alpha Vantage formatted symbol (e.g., "RELIANCE:NSE", "TCS:BSE")
+
+    Examples:
+        >>> _to_alpha_vantage_symbol("RELIANCE.NS")
+        'RELIANCE:NSE'
+        >>> _to_alpha_vantage_symbol("TCS.BO")
+        'TCS:BSE'
+        >>> _to_alpha_vantage_symbol("AAPL")
+        'AAPL'
+    """
+    ticker_upper = ticker.upper().strip()
+    if ticker_upper.endswith(".NS"):
+        return ticker_upper.replace(".NS", ":NSE")
+    elif ticker_upper.endswith(".BO"):
+        return ticker_upper.replace(".BO", ":BSE")
+    return ticker_upper
+
 def _make_api_request(function_name: str, params: dict) -> dict | str:
     """Helper function to make API requests and handle responses.
     

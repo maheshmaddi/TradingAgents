@@ -1,5 +1,5 @@
 from datetime import datetime
-from .alpha_vantage_common import _make_api_request, _filter_csv_by_date_range
+from .alpha_vantage_common import _make_api_request, _filter_csv_by_date_range, _to_alpha_vantage_symbol
 
 def get_stock(
     symbol: str,
@@ -11,13 +11,16 @@ def get_stock(
     filtered to the specified date range.
 
     Args:
-        symbol: The name of the equity. For example: symbol=IBM
+        symbol: The name of the equity. For example: symbol=IBM or RELIANCE.NS
         start_date: Start date in yyyy-mm-dd format
         end_date: End date in yyyy-mm-dd format
 
     Returns:
         CSV string containing the daily adjusted time series data filtered to the date range.
     """
+    # Convert symbol to Alpha Vantage format (handles .NS/.BO for Indian stocks)
+    av_symbol = _to_alpha_vantage_symbol(symbol)
+
     # Parse dates to determine the range
     start_dt = datetime.strptime(start_date, "%Y-%m-%d")
     today = datetime.now()
@@ -28,7 +31,7 @@ def get_stock(
     outputsize = "compact" if days_from_today_to_start < 100 else "full"
 
     params = {
-        "symbol": symbol,
+        "symbol": av_symbol,
         "outputsize": outputsize,
         "datatype": "csv",
     }

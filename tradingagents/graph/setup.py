@@ -1,5 +1,6 @@
 # TradingAgents/graph/setup.py
 
+import logging
 from typing import Any, Dict
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -27,7 +28,7 @@ class GraphSetup:
         self.conditional_logic = conditional_logic
 
     def setup_graph(
-        self, selected_analysts=["market", "social", "news", "fundamentals"]
+        self, selected_analysts=["market", "social", "news", "fundamentals"], config=None,
     ):
         """Set up and compile the agent workflow graph.
 
@@ -111,7 +112,75 @@ class GraphSetup:
         workflow.add_node("Conservative Analyst", conservative_analyst)
         workflow.add_node("Portfolio Manager", portfolio_manager_node)
 
-        # Define edges
+        # Add optional executor node for broker order execution
+        def _executor_node(state):
+            """Executor node: converts portfolio decision to broker order when enabled."""
+            # This is a pass-through node by default; actual execution logic
+            # lives in TradingAgentsGraph.execute_orders() which checks config flags.
+            # The node is wired into the graph so it can be activated via config.
+            return state
+
+        if config and config.get("execute_orders", False):
+            from tradingagents.brokers.factory import get_broker
+            from tradingagents.brokers.base import OrderIntent, OrderSide, OrderType, ProductType
+            import re as _re
+
+            broker_name = config.get("broker", "paper")
+            _broker = get_broker(broker_name, config)
+            _broker.authenticate()
+
+            def _make_executor(broker, cfg):
+                def executor_node(state):
+                    decision = state.get("final_trade_decision", "")
+                    if not decision:
+                        # Try to get decision from messages
+                        for msg in reversed(state.get("messages", [])):
+                            content = getattr(msg, "content", "")
+                            if "FINAL TRANSACTION PROPOSAL" in content.upper():
+                                decision = content
+                                break
+
+                    decision_upper = decision.upper()
+                    if "BUY" in decision_upper:
+                        side = OrderSide.BUY
+                    elif "SELL" in decision_upper:
+                        side = OrderSide.SELL
+                    else:
+                        return state  # HOLD
+
+                    price_match = _re.search(r'price.*?(\d+\.?\d*)', decision_upper)
+                    price = float(price_match.group(1)) if price_match else None
+
+                    exchanges = cfg.get("exchanges", ["NSE"])
+                    exchange = exchanges[0] if exchanges else "NSE"
+                    ticker = state.get("company_of_interest", "")
+
+                    intent = OrderIntent(
+                        symbol=ticker,
+                        exchange=exchange,
+                        side=side,
+                        quantity=10,  # Conservative default
+                        order_type=OrderType.LIMIT if price else OrderType.MARKET,
+                        price=price,
+                        product=ProductType.DELIVERY,
+                    )
+
+                    try:
+                        result = broker.place_order(intent)
+                        logging.getLogger(__name__).info(
+                            f"Order executed: {result.order_id if result.success else result.message}"
+                        )
+                    except Exception as e:
+                        logging.getLogger(__name__).error(f"Order execution failed: {e}")
+
+                    return state
+                return executor_node
+
+            workflow.add_node("Executor", _make_executor(_broker, config))
+            workflow.add_edge("Portfolio Manager", "Executor")
+            workflow.add_edge("Executor", END)
+        else:
+            workflow.add_edge("Portfolio Manager", END)
         # Start with the first analyst
         first_analyst = selected_analysts[0]
         workflow.add_edge(START, f"{first_analyst.capitalize()} Analyst")
@@ -180,7 +249,5 @@ class GraphSetup:
                 "Portfolio Manager": "Portfolio Manager",
             },
         )
-
-        workflow.add_edge("Portfolio Manager", END)
 
         return workflow
